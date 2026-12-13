@@ -1,0 +1,7 @@
+# 从项目根目录运行训练/验证脚本时使用本配置
+path: data/CCPD2020/ccpd_green/det
+train: images/train
+val: images/val
+test: images/test
+nc: 1
+names: ['License_Plate']

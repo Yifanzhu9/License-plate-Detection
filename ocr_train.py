@@ -3,11 +3,9 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 from models_1.ocr_net2 import OcrNet
-from utils_1.dataset import OcrDataSet, DetectDataset
 import os
 from tqdm import tqdm
-import test
-import numpy as np
+import ccpd_dataset
 
 
 
@@ -29,8 +27,7 @@ class Trainer:
         # else:
         #     raise RuntimeError('Model parameters are not loaded')
 
-        # self.dataset = OcrDataSet()
-        self.dataset = test.Get_Train_DataSet()
+        self.dataset = ccpd_dataset.Get_Train_DataSet()
 
         self.dataloader = DataLoader(self.dataset, 256, True)
 

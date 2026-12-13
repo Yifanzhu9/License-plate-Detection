@@ -1,13 +1,20 @@
-from PyQt5 import QtCore,QtGui, QtWidgets
+from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtGui import *
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import *
-from PyQt5.QtCore import QTimer
 from kenshutsu import *
 import cv2
-import sys, os, xlwt
-import numpy as np
+import sys, os
 import time
+import numpy as np
+
+ICON_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ui_icon.jpg')
+
+
+def imread_unicode(path):
+    """支持中文路径的图片读取。"""
+    data = np.fromfile(path, dtype=np.uint8)
+    return cv2.imdecode(data, cv2.IMREAD_COLOR)
 
 
 
@@ -29,7 +36,7 @@ class Ui_MainWindow(object):
         MainWindow.resize(1213, 670)
         MainWindow.setFixedSize(1213, 670)  # 设置窗体固定大小
         MainWindow.setToolButtonStyle(QtCore.Qt.ToolButtonIconOnly)
-        MainWindow.setWindowIcon(QtGui.QIcon('./ui_icon.jpg'))
+        MainWindow.setWindowIcon(QtGui.QIcon(ICON_PATH))
         # MainWindow.setStyleSheet("background-color: rgba(214, 213, 183, 0.8);")
 
 
@@ -64,8 +71,8 @@ class Ui_MainWindow(object):
         self.scrollAreaWidgetContents_1.setGeometry(QtCore.QRect(0, 0, 669, 629))
         self.scrollAreaWidgetContents_1.setObjectName("scrollAreaWidgetContents_1")
 
-        background_image_path = "./ui_icon.jpg"
-        stylesheet = stylesheet = """
+        background_image_path = ICON_PATH.replace('\\', '/')
+        stylesheet = """
 QWidget#scrollAreaWidgetContents_1 {
     background-image: url('""" + background_image_path + """');
     background-repeat: no-repeat;
@@ -174,8 +181,6 @@ QWidget#scrollAreaWidgetContents_1 {
                 self.data_base.append(names[i])
             # 显示表格
             self.RowLength = self.RowLength + 1
-            if self.RowLength > 18:
-                self.tableWidget.setColumnWidth(15, 157)
             self.tableWidget.setRowCount(self.RowLength)
             self.tableWidget.setItem(self.RowLength - 1, 0, QTableWidgetItem(names[i]))
             self.tableWidget.setItem(self.RowLength - 1, 1, QTableWidgetItem(colours[i]))
@@ -229,15 +234,17 @@ QWidget#scrollAreaWidgetContents_1 {
 
         if path == "":  # 未选择文件
             return
-        filename = path.split('/')[-1]
 
-        cv_data = cv2.imread(path)
+        cv_data = imread_unicode(path)
+        if cv_data is None:
+            QMessageBox.warning(None, "Error", "无法读取此图像！", QMessageBox.Yes)
+            return
         _start = time.time()
         result = self.Get_Picture_Information(cv_data)
 
         self.stream_play(cv_data=result[0])
 
-        if result[1] is not None:
+        if result[1]:
             self.__show(result[1], result[2], result[3], str(time.time()-_start))
         else:
             QMessageBox.warning(None, "Error", "无法识别此图像！", QMessageBox.Yes)

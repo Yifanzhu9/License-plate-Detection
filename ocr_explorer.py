@@ -13,9 +13,8 @@ class Explorer:
         self.net = OcrNet(config.num_class)
         if os.path.exists(config.weight):
             self.net.load_state_dict(torch.load(config.weight, map_location='cpu'))
-            print('加载参数成功')
         else:
-            raise RuntimeError('Model parameters are not loaded')
+            raise RuntimeError(f'Model parameters are not loaded: {config.weight}')
         self.net = self.net.to(self.device).eval()
 
     def __call__(self, image):

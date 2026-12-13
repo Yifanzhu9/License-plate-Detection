@@ -1,56 +1,61 @@
-import shutil
-import cv2
+"""把 CCPD 文件名中的车牌框转换为 YOLO 格式的 txt 标签。"""
+
 import os
+from pathlib import Path
 
-def txt_translate(path, txt_path):
-    for filename in os.listdir(path):
-        print(filename)
+import cv2
 
-        list1 = filename.split("-", 3)  # 第一次分割，以减号'-'做分割
-        subname = list1[2]
-        list2 = filename.split('.', 1)
-        suffix = list2[1]
-        if suffix == 'txt':
-            continue;
-        lt, rb = subname.split('_', 1)  # 第二次分割，以下划线'_'做分割
-        lx, ly = lt.split('&', 1)
-        rx, ry = rb.split('&', 1)
-        width = int(rx) - int(lx)
-        height = int(ry) - int(ly)      # bounding box的宽和高
-        cx = float(lx) + width / 2
-        cy = float(ly) + height / 2     # bounding box中心点
+ROOT = Path(__file__).resolve().parent
+DATA_ROOT = Path(os.environ.get('CCPD_ROOT', ROOT / 'data' / 'CCPD2020' / 'ccpd_green'))
 
-        img = cv2.imread(path + filename)
-        if img is None:
-            os.remove(os.path.join(path, filename))
+
+def txt_translate(image_dir, label_dir):
+    image_dir = Path(image_dir)
+    label_dir = Path(label_dir)
+    label_dir.mkdir(parents=True, exist_ok=True)
+
+    for filename in os.listdir(image_dir):
+        if filename.endswith('.txt'):
             continue
 
+        parts = filename.split('-')
+        if len(parts) < 3:
+            continue
+
+        subname = parts[2]
+        try:
+            lt, rb = subname.split('_', 1)
+            lx, ly = lt.split('&', 1)
+            rx, ry = rb.split('&', 1)
+            lx, ly, rx, ry = int(lx), int(ly), int(rx), int(ry)
+        except ValueError:
+            continue
+
+        image_path = image_dir / filename
+        img = cv2.imread(str(image_path))
+        if img is None:
+            os.remove(image_path)
+            continue
+
+        width = rx - lx
+        height = ry - ly
+        cx = lx + width / 2
+        cy = ly + height / 2
 
         width = width / img.shape[1]
         height = height / img.shape[0]
         cx = cx / img.shape[1]
         cy = cy / img.shape[0]
 
-        txtname = filename.split('.', 1)
-        txtfile = txt_path + txtname[0] + '.txt'
-
-        # 绿牌是第0类，蓝牌是第1类
-        with open(txtfile, "w") as f:
-            f.write(str(0) + " " + str(cx) + " " + str(cy) + " " + str(width) + " " + str(height))
-
-
+        # 绿牌是第 0 类
+        with open(label_dir / f'{Path(filename).stem}.txt', 'w') as f:
+            f.write(f'0 {cx} {cy} {width} {height}')
 
 
 if __name__ == '__main__':
-    # det图片存储地址
-    trainDir = r"F:\License_Detection\data\CCPD2020\ccpd_green\train\\"
-    validDir = r"F:\License_Detection\data\CCPD2020\ccpd_green\val\\"
-    testDir = r"F:\License_Detection\data\CCPD2020\ccpd_green\test\\"
-
-    train_txt_path = r"F:\License_Detection\data\CCPD2020\label\train\\"
-    valid_txt_path = r"F:\License_Detection\data\CCPD2020\label\val\\"
-    test_txt_path = r"F:\License_Detection\data\CCPD2020\label\test\\"
-
-    txt_translate(trainDir, train_txt_path)
-    txt_translate(validDir, valid_txt_path)
-    txt_translate(testDir, test_txt_path)
+    for split in ['train', 'val', 'test']:
+        txt_translate(
+            DATA_ROOT / 'det' / 'images' / split,
+            DATA_ROOT / 'det' / 'labels' / split,
+        )
+    print('标签转换完成')

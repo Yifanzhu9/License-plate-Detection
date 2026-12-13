@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Dataset: keep locally, do not upload
+/data/
+
+# Generated prediction / training runs
+/runs/
+/yolov5/runs/
+*.log
+
+# Local document (may contain personal information)
+/说明.doc
+
+# Temporary files
+weights/tmp*
+
+# Downloaded YOLOv5 base weights
+/yolov5s.pt
+/yolov5su.pt
+/yolov5/yolov5s.pt
